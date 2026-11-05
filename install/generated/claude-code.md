@@ -1,13 +1,13 @@
 # Claude Code
 
 ```bash
-claude mcp add groupdocs-parser -- docker run --rm -i -v /path/to/documents:/data ghcr.io/groupdocs-parser/parser-net-mcp:latest
+claude mcp add groupdocs-parser -- dnx GroupDocs.Parser.Mcp --yes
 ```
 
 With a GroupDocs license:
 
 ```bash
-claude mcp add groupdocs-parser -- docker run --rm -i -v /path/to/documents:/data -v /path/to/license-folder:/license -e GROUPDOCS_LICENSE_PATH=/license/GroupDocs.Total.lic ghcr.io/groupdocs-parser/parser-net-mcp:latest
+claude mcp add groupdocs-parser -- the same command with -e GROUPDOCS_MCP_STORAGE_PATH=/path/to/documents -e GROUPDOCS_LICENSE_PATH=/path/to/GroupDocs.Total.lic
 ```
 
-Pin a version by replacing `:latest` with `:26.10.2` in the image tag.
+Pin a version by replacing `GroupDocs.Parser.Mcp` with `GroupDocs.Parser.Mcp@26.11.0`.

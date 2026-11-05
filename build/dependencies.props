@@ -24,17 +24,18 @@
   </PropertyGroup>
 
   <PropertyGroup Label="Package Versions">
-    <GroupDocsParserMcp>26.10.2</GroupDocsParserMcp>
+    <GroupDocsParserMcp>26.11.0</GroupDocsParserMcp>
   </PropertyGroup>
 
   <PropertyGroup Label="External Dependency Versions">
     <GroupDocsMcpCore>26.9.0</GroupDocsMcpCore>
-    <!-- TFM-split. Under net10.0, 26.8.0 resolves the GroupDocs.Parser.Net100 runtime
-         sub-package (26.6.1 resolved GroupDocs.Parser.NetStandard21). It still brings
-         SkiaSharp + NativeAssets for Linux/Win32/macOS and Microsoft.ML.OnnxRuntime
-         transitively, so native libSkiaSharp ships without our help and the old manual
-         NativeAssets.Linux ref stays removed. See docs/backlog-and-issues.md. -->
-    <GroupDocsParser>26.8.0</GroupDocsParser>
+    <!-- TFM-split. Under net10.0, 26.10.0 resolves the GroupDocs.Parser.Net100 runtime
+         sub-package (183.5 MB DLL with the ONNX table/barcode models). Since 26.10.0 the OCR
+         language models ship separately as GroupDocs.Parser.Assets (129 MB); this server has
+         no OCR step and excludes it (see the csproj). The engine also brings SkiaSharp,
+         Microsoft.ML.OnnxRuntime and GroupDocs.CrossPlatform.NativeAssets transitively.
+         See docs/backlog-and-issues.md. -->
+    <GroupDocsParser>26.10.0</GroupDocsParser>
     <MicrosoftExtensionsHosting>10.0.5</MicrosoftExtensionsHosting>
     <ModelContextProtocol>1.1.0</ModelContextProtocol>
     <MicrosoftSourceLinkGithub>8.0.0</MicrosoftSourceLinkGithub>

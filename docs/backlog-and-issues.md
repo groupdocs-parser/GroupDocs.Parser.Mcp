@@ -4,11 +4,12 @@ Running list of ideas, planned work, and known limitations for the
 GroupDocs.Parser MCP server. Grouped by topic. Terse on purpose — each line is
 a ticket, not an essay. `[ ]` = open, `[x]` = shipped (kept for context).
 
-**Current surface (26.9.0):** `extract_text`, `extract_images`, `extract_tables`,
+**Current surface (26.11.0):** `extract_text`, `extract_images`, `extract_tables`,
 `extract_metadata`, `extract_barcodes`, `get_document_info`.
 
-**Channel: Docker/GHCR only (OCI).** The packed tool is ≈320 MiB, over NuGet.org's 250 MB limit,
-so there is no `dnx` path. Registry entry is registered as `oci`.
+**Channels: NuGet (RID-specific tool) + GHCR image.** Since 26.11.0 (engine 26.10.0) `dotnet pack` writes a
+pointer package plus one ~230 MiB package per platform; the Registry entry is `nuget` again. 26.7.1–26.10.2
+were Docker/GHCR only (OCI) — the single package was ≈320 MiB, over NuGet.org's 250 MB limit.
 
 ---
 
@@ -55,8 +56,11 @@ None specific to the wrapper.
 
 ## Known issues & limitations
 
-- **Docker-first**: no NuGet/`dnx` channel by design (size). Any documentation or install snippet
-  implying `dnx` is wrong for this product.
+- **NuGet headroom is ~10 MB.** Each platform package carries the 183.5 MB engine DLL; the largest
+  (`win-x64`) is 229.1 MiB against the 250 MB limit. An engine update that grows the DLL or its natives
+  can push a package over — `Publish Prod` fails before signing when it does.
+- **No OCR.** Engine 26.10.0 ships OCR language models as `GroupDocs.Parser.Assets` (129 MB); the server
+  excludes it (no package would fit NuGet with it). Text from scanned pages without a text layer stays empty.
 - Password-protected documents are handled correctly, with a clear error when the password is
   missing.
 - Barcode extraction was not exercised with positive fixtures during the audit — the synthetic
@@ -79,11 +83,9 @@ None specific to the wrapper.
 - [x] P1 Unlicensed `extract_barcodes` / `extract_tables` JSON did not parse: the `[Evaluation mode]` prefix's
       bracket was taken as the start of the JSON array. Fixed in 26.10.2 (note reads `Evaluation mode:`).
 
-- [ ] **The companion test repo currently validates nothing.** Its harness launches
-      `dnx GroupDocs.Parser.Mcp@<ver>` from nuget.org — a package that was **never published**
-      (Docker-first). Every test dies at fixture init with a dnx 404, and the suite still reports
-      green. **P1 — this is the single most important item in this file.**
-- [ ] Replace it with container-based tests that exercise the published GHCR image. **P1**
+- [x] P1 The companion test repo validated nothing while Parser was Docker-only (dnx 404 at fixture init,
+      reported green). The Tests repo gained a docker job against the GHCR image (26.10.x), and since
+      26.11.0 the dnx suite runs again on Linux, Windows and macOS against the NuGet package.
 - [ ] Add the two mandatory probes: the **`fileName`-only form**, and a **missing file** asserting
       the promised `Available files:` text. **P1**
 - [ ] Per-tool Linux smoke test in image CI — call every tool once in the built container. **P1**
@@ -93,7 +95,7 @@ None specific to the wrapper.
 ## Documentation & discoverability
 
 - [ ] State the image-metadata boundary in `extract_metadata` (P1 above). **P1**
-- [ ] Make the Docker-only channel unmistakable in README and the Registry description. **P1**
+- [x] ~~Make the Docker-only channel unmistakable~~ — superseded: NuGet-first again since 26.11.0.
 - [ ] Licensing section covering the metered option once it ships. **P1**
 
 ## Platform & infra (longer-term)

@@ -22,9 +22,8 @@ jobs:
       packages: write
 
     steps:
-      # DOCKER-FIRST: GHCR is the release-critical registry — .mcp/server.json publishes
-      # an OCI package pointing at ghcr.io, and GHCR authenticates with the built-in
-      # GITHUB_TOKEN (no secret needed). The Docker Hub mirror is best-effort: if
+      # GHCR authenticates with the built-in GITHUB_TOKEN (no secret needed), so the image
+      # always reaches ghcr.io. The Docker Hub mirror is best-effort: if
       # DOCKERHUB_USERNAME/TOKEN are not configured for this org, we skip the Hub login
       # and push GHCR tags only, rather than failing the whole release.
       # To enable the Hub mirror later, just add the two secrets — no workflow change.

@@ -21,10 +21,6 @@ jobs:
     runs-on: windows-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
-      # 'true' when the built nupkg exceeds NuGet.org's 250 MB limit — the NuGet
-      # push + signing are skipped and this release ships via Docker/GHCR + the
-      # MCP Registry (OCI). Consumed by the publish_mcp_registry job.
-      oversize: ${{ steps.size.outputs.oversize }}
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: true
       # Pinned via GitHub repo variable; fallback to 1.3.0 if unset
@@ -32,14 +28,7 @@ jobs:
     permissions:
       contents: write         # required to create GitHub Release
     steps:
-      # DOCKER-FIRST WORKAROUND — the CodeSign + NuGet-push secrets below are only used
-      # by the size-gated steps that are SKIPPED for oversize releases (see the size-check
-      # step and its `if: steps.size.outputs.oversize != 'true'` guards). GroupDocs.Parser
-      # always packs oversize (embedded ONNX models), so these secrets are never consumed
-      # here. The pre-flight therefore only WARNS about missing ones instead of hard-failing.
-      # REVERT TO NUGET: when the packed size drops under 250 MB and the size-gate is
-      # removed, restore this to a hard failure (`Write-Error` + `exit 1`).
-      - name: Verify optional signing/NuGet secrets
+      - name: Verify required secrets are configured
         shell: pwsh
         env:
           CODE_SIGN_CLIENT_ID: ${{ secrets.CODE_SIGN_CLIENT_ID }}
@@ -48,7 +37,7 @@ jobs:
           ES_TOTP_SECRET:      ${{ secrets.ES_TOTP_SECRET }}
           NUGET_API_KEY_PROD:  ${{ secrets.NUGET_API_KEY_PROD }}
         run: |
-          $optional = @(
+          $required = @(
             'CODE_SIGN_CLIENT_ID',
             'ES_USERNAME',
             'ES_PASSWORD',
@@ -56,16 +45,16 @@ jobs:
             'NUGET_API_KEY_PROD'
           )
           $missing = @()
-          foreach ($name in $optional) {
+          foreach ($name in $required) {
             if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
               $missing += $name
             }
           }
           if ($missing.Count -gt 0) {
-            Write-Warning "Signing/NuGet secrets not set: $($missing -join ', '). These are only used for the NuGet-sized publish path, which is skipped for oversize (Docker-first) releases — continuing."
-          } else {
-            Write-Host "All signing/NuGet secrets present."
+            Write-Error "Missing required secrets: $($missing -join ', '). Configure under Settings -> Secrets and variables -> Actions."
+            exit 1
           }
+          Write-Host "All required secrets present."
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -101,22 +90,11 @@ jobs:
           }
 
           # Confirm .mcp/server.json matches too (build.ps1 has its own check, but fail fast here before rest of pipeline).
-          # DOCKER-FIRST: the OCI package carries its version ONLY in the identifier tag
-          # (ghcr.io/...:x.y.z) — the MCP Registry rejects an OCI package that also has a
-          # 'version' field. So server.json has exactly ONE 'version' (top-level) plus the
-          # tag on the identifier; both must match the release version.
-          # REVERT TO NUGET: when the nuget package block returns (with its own 'version'),
-          # restore the two-field check ($count -ne 2) and drop the identifier-tag check.
           $serverJson = Get-Content src/GroupDocs.Parser.Mcp/.mcp/server.json -Raw
           $pattern = '"version"\s*:\s*"' + [regex]::Escape($version) + '"'
           $count = [regex]::Matches($serverJson, $pattern).Count
-          if ($count -ne 1) {
-            Write-Error "server.json version drift: expected exactly one 'version' field = '$version' (found $count). Update src/GroupDocs.Parser.Mcp/.mcp/server.json and try again."
-            exit 1
-          }
-          $tagPattern = '"identifier"\s*:\s*"ghcr\.io/[^"]+:' + [regex]::Escape($version) + '"'
-          if ([regex]::Matches($serverJson, $tagPattern).Count -ne 1) {
-            Write-Error "server.json OCI identifier does not carry the ':$version' tag. Update src/GroupDocs.Parser.Mcp/.mcp/server.json and try again."
+          if ($count -ne 2) {
+            Write-Error "server.json version drift: expected both 'version' fields = '$version' (found $count of 2). Update src/GroupDocs.Parser.Mcp/.mcp/server.json and try again."
             exit 1
           }
 
@@ -133,65 +111,38 @@ jobs:
           BUILD_TYPE: PROD
         run: .\build.ps1
 
-      # ───────────────────────────────────────────────────────────────────────────
-      # DOCKER-FIRST WORKAROUND — REVERT TO NUGET WHEN THE ENGINE FITS UNDER 250 MB
-      #
-      # GroupDocs.Parser's managed DLL embeds ~234 MB of ONNX models, so the packed
-      # nupkg (~320 MB) exceeds NuGet.org's 250 MB hard limit. Until upstream ships a
-      # model-externalized / "lite" engine that packs under 250 MB, this product is
-      # released via Docker/GHCR + the MCP Registry (OCI) instead of NuGet.
-      #
-      # TO REVERT to the standard NuGet flow (identical to the other GroupDocs MCP products):
-      #   1. Remove this size-check step, the `oversize` job output (top of publish_prod),
-      #      and every `if: steps.size.outputs.oversize != 'true'` guard on the CodeSign +
-      #      NuGet-push steps below.
-      #   2. In the `publish_mcp_registry` job, drop the oversize/GHCR branch of the
-      #      "Wait for the release artifact" step — keep only the NuGet-index wait.
-      #   3. src/GroupDocs.Parser.Mcp/.mcp/server.json → packages[0]: change back to
-      #        "registryType": "nuget",
-      #        "registryBaseUrl": "https://api.nuget.org/v3/index.json",
-      #        "identifier": "GroupDocs.Parser.Mcp"
-      #      (JSON can't carry comments, so this note is the source of truth for that file.)
-      #   4. docker/Dockerfile: the io.modelcontextprotocol.server.name LABEL may stay
-      #      (harmless) or be removed.
-      #   5. Re-enable the NuGet/dnx integration suite in GroupDocs.Parser.Mcp.Tests
-      #      (see its .github/workflows/integration.yml — currently skipped).
-      # ───────────────────────────────────────────────────────────────────────────
-      - name: Check nupkg size vs NuGet limit
-        id: size
+      # RID-specific tool packages: a small pointer package GroupDocs.Parser.Mcp plus one
+      # GroupDocs.Parser.Mcp.<rid> package per runtime (see the csproj). Each RID package
+      # carries the 183.5 MB engine DLL and sits ~10 MB under NuGet.org's 250 MB hard limit,
+      # so check every one here - an HTTP 413 from NuGet would only come after ~25 min of signing.
+      - name: Check every nupkg fits NuGet's 250 MB limit
         shell: pwsh
         run: |
-          # NuGet.org rejects packages over 250 MB (HTTP 413). GroupDocs.Parser's managed
-          # DLL embeds ~234 MB of ONNX models, so its nupkg exceeds the limit.
-          # Detect that and skip the NuGet push — the release still ships via Docker/GHCR
-          # + the MCP Registry (OCI). All other channels are unaffected.
-          $limitBytes = 250MB
-          $nupkg = Get-ChildItem "$env:GITHUB_WORKSPACE\build_out" -Filter *.nupkg |
-                   Sort-Object Length -Descending | Select-Object -First 1
-          if (-not $nupkg) { Write-Error "Build produced no .nupkg in build_out."; exit 1 }
-          $sizeMB = [math]::Round($nupkg.Length / 1MB, 1)
-          if ($nupkg.Length -gt $limitBytes) {
-            Write-Host "::warning::$($nupkg.Name) is $sizeMB MB (> NuGet's 250 MB limit). Skipping NuGet push + signing; releasing via Docker/GHCR + MCP Registry (OCI)."
-            "oversize=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          } else {
-            Write-Host "$($nupkg.Name) is $sizeMB MB (<= 250 MB) — normal NuGet release."
-            "oversize=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $packages = @(Get-ChildItem "$env:GITHUB_WORKSPACE\build_out" -Filter *.nupkg)
+          if ($packages.Count -eq 0) { Write-Error "Build produced no .nupkg in build_out."; exit 1 }
+          $tooBig = @()
+          foreach ($p in $packages) {
+            $mb = [math]::Round($p.Length / 1MB, 1)
+            Write-Host "$($p.Name): $mb MiB"
+            if ($p.Length -gt 250MB) { $tooBig += "$($p.Name) ($mb MiB)" }
           }
+          if ($tooBig.Count -gt 0) {
+            Write-Error "Over NuGet.org's 250 MB limit: $($tooBig -join ', '). Check what the engine update added to the publish output."
+            exit 1
+          }
+          Write-Host "$($packages.Count) package(s), all under 250 MB."
 
       - name: Download CodeSignTool
-        if: steps.size.outputs.oversize != 'true'
         run: |
           $version = $env:CODE_SIGN_TOOL_VERSION
           Invoke-WebRequest -Uri "https://github.com/SSLcom/CodeSignTool/releases/download/v$version/CodeSignTool-v$version-windows.zip" -OutFile codesign.zip
 
       - name: Unpack CodeSignTool
-        if: steps.size.outputs.oversize != 'true'
         run: |
           New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\code_sign" | Out-Null
           Expand-Archive -Path codesign.zip -DestinationPath "$env:GITHUB_WORKSPACE\code_sign" -Force
 
       - name: Configure CodeSignTool
-        if: steps.size.outputs.oversize != 'true'
         env:
           CODE_SIGN_CLIENT_ID: ${{ secrets.CODE_SIGN_CLIENT_ID }}
         run: |
@@ -207,13 +158,11 @@ jobs:
           Set-Content -Path $confPath -Value $lines
 
       - name: Prepare artifacts directory
-        if: steps.size.outputs.oversize != 'true'
         run: |
           New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\artifacts" | Out-Null
           Move-Item "$env:GITHUB_WORKSPACE\build_out\*" "$env:GITHUB_WORKSPACE\artifacts" -Exclude *.nupkg -Force
 
       - name: Sign packages with SSL.com eSigner
-        if: steps.size.outputs.oversize != 'true'
         # Per-file signing with a 3-minute delay before each call. SSL.com eSigner
         # throttles rapid successive TOTP-authenticated sign operations; batching or
         # back-to-back signs intermittently fail, so we space them out deterministically.
@@ -242,7 +191,6 @@ jobs:
           }
 
       - name: Verify all packages were signed
-        if: steps.size.outputs.oversize != 'true'
         shell: pwsh
         run: |
           $expected = @(Get-ChildItem "$env:GITHUB_WORKSPACE\build_out" -Filter *.nupkg)
@@ -259,14 +207,12 @@ jobs:
           }
           Write-Host "Signing verified: $($signed.Count) of $($expected.Count) packages present in artifacts."
 
-      - name: Publish to Prod (NuGet push)
-        if: steps.size.outputs.oversize != 'true'
+      - name: Publish to Prod
         env:
           NUGET_API_KEY_PROD: ${{ secrets.NUGET_API_KEY_PROD }}
         run: .\publish-prod.ps1
 
       - name: Archive packages
-        if: steps.size.outputs.oversize != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: artifacts
@@ -327,7 +273,7 @@ jobs:
         # job timed out waiting for the image. workflow_dispatch is the one event GITHUB_TOKEN may
         # trigger, so start the build here - on the release tag, so it builds exactly that commit.
         # A tag push needs nothing: it triggers publish_docker.yml directly.
-        if: github.event_name == 'workflow_dispatch' && needs.publish_prod.outputs.oversize == 'true'
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -352,47 +298,33 @@ jobs:
           tar -xzf mcp-publisher.tar.gz
           chmod +x mcp-publisher
 
-      - name: Wait for the release artifact to be available
-        # The MCP Registry verifies ownership by fetching the artifact referenced in
-        # server.json. Oversize releases reference the GHCR (OCI) image; normal releases
-        # reference the NuGet package. Poll the right source. Must run BEFORE the OIDC
-        # login — the registry JWT from `mcp-publisher login` is short-lived (~5 min) and
-        # would expire during a long wait.
-        env:
-          OVERSIZE: ${{ needs.publish_prod.outputs.oversize }}
+      - name: Wait for NuGet.org to index the new version
+        # MCP Registry's NuGet ownership check queries api.nuget.org's V3 flat-container index.
+        # That index lags `dotnet nuget push` by 1–30+ min (malware scan + signature validation
+        # + CDN propagation); for ~230 MB packages the lag routinely exceeds 10 min. Wait for the
+        # pointer package AND every RID package: dnx resolves the pointer, then needs the one for
+        # its platform. Must run BEFORE the OIDC login: the registry JWT issued by
+        # `mcp-publisher login` is short-lived (~5 min) and would expire while we wait.
         run: |
           VERSION=$(jq -r '.version' src/GroupDocs.Parser.Mcp/.mcp/server.json)
-          if [ "$OVERSIZE" = "true" ]; then
-            IMAGE="groupdocs-parser/parser-net-mcp"
-            echo "Oversize release — waiting for GHCR image ghcr.io/$IMAGE:$VERSION (pushed by publish_docker.yml)..."
-            for attempt in $(seq 1 30); do
-              TOKEN=$(curl -fsSL "https://ghcr.io/token?scope=repository:$IMAGE:pull" | jq -r .token)
-              CODE=$(curl -s -o /dev/null -w "%{http_code}" \
-                       -H "Authorization: Bearer $TOKEN" \
-                       -H "Accept: application/vnd.oci.image.index.v1+json" \
-                       -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
-                       -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
-                       "https://ghcr.io/v2/$IMAGE/manifests/$VERSION")
-              if [ "$CODE" = "200" ]; then echo "GHCR image present after ~$((attempt * 30))s."; exit 0; fi
-              echo "Attempt $attempt/30: image not on GHCR yet (HTTP $CODE), sleeping 30s..."
-              sleep 30
+          RIDS=$(grep -oP '(?<=<RuntimeIdentifiers>)[^<]+' src/GroupDocs.Parser.Mcp/GroupDocs.Parser.Mcp.csproj | tr ';' ' ')
+          IDS="groupdocs.parser.mcp"
+          for rid in $RIDS; do IDS="$IDS groupdocs.parser.mcp.$rid"; done
+          echo "Waiting for NuGet.org V3 index to list $VERSION of: $IDS"
+          for attempt in $(seq 1 30); do
+            PENDING=""
+            for id in $IDS; do
+              curl -fsSL "https://api.nuget.org/v3-flatcontainer/$id/index.json" 2>/dev/null                 | jq -e --arg v "$VERSION" '.versions | index($v)' > /dev/null 2>&1 || PENDING="$PENDING $id"
             done
-            echo "::error::GHCR image ghcr.io/$IMAGE:$VERSION not available within ~15 min. Check the Publish Docker Image run for this tag (a private GHCR package also returns 401/403 here), then re-run this job."
-            exit 1
-          else
-            echo "Waiting for NuGet.org V3 index to list GroupDocs.Parser.Mcp $VERSION..."
-            for attempt in $(seq 1 20); do
-              if curl -fsSL "https://api.nuget.org/v3-flatcontainer/groupdocs.parser.mcp/index.json" 2>/dev/null \
-                   | jq -e --arg v "$VERSION" '.versions | index($v)' > /dev/null 2>&1; then
-                echo "Indexed after $attempt attempt(s) (~$((attempt * 60))s)."
-                exit 0
-              fi
-              echo "Attempt $attempt/20: not indexed yet, sleeping 60s..."
-              sleep 60
-            done
-            echo "::error::NuGet.org did not index $VERSION within 20 minutes. Re-run once https://www.nuget.org/packages/GroupDocs.Parser.Mcp/$VERSION returns HTTP 200 — dotnet nuget push --skip-duplicate is idempotent."
-            exit 1
-          fi
+            if [ -z "$PENDING" ]; then
+              echo "All packages indexed after $attempt attempt(s) (~$((attempt * 60))s)."
+              exit 0
+            fi
+            echo "Attempt $attempt/30: not indexed yet:$PENDING - sleeping 60s..."
+            sleep 60
+          done
+          echo "::error::NuGet.org did not index every package of $VERSION within 30 minutes (still pending:$PENDING). Re-run this job once they appear — dotnet nuget push --skip-duplicate is idempotent so the publish step will not double-push."
+          exit 1
 
       - name: Authenticate with GitHub OIDC
         run: ./mcp-publisher login github-oidc

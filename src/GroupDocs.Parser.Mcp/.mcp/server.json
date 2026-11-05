@@ -2,14 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "description": "MCP server for GroupDocs.Parser — extract text, images, metadata, tables, barcodes via AI.",
   "name": "io.github.groupdocs-parser/groupdocs-parser-mcp",
-  "version": "26.10.2",
+  "version": "26.11.0",
   "packages": [
     {
-      "registryType": "oci",
-      "identifier": "ghcr.io/groupdocs-parser/parser-net-mcp:26.10.2",
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org/v3/index.json",
+      "identifier": "GroupDocs.Parser.Mcp",
+      "version": "26.11.0",
       "transport": {
         "type": "stdio"
       },
+      "packageArguments": [],
       "environmentVariables": [
         {
           "name": "GROUPDOCS_MCP_STORAGE_PATH",
@@ -38,7 +41,7 @@
           "value": "{license_path}",
           "variables": {
             "license_path": {
-              "description": "Path to a GroupDocs license file (GroupDocs.Parser.lic or GroupDocs.Total.lic), as seen inside the container. Omit to run in evaluation mode. Ignored when metered keys are set.",
+              "description": "Path to a GroupDocs license file (GroupDocs.Parser.lic or GroupDocs.Total.lic). Omit to run in evaluation mode. Ignored when metered keys are set.",
               "isRequired": false,
               "isSecret": false
             }

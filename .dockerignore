@@ -3,8 +3,8 @@
 # Without this file the context is whatever the working tree happens to hold: on a developer
 # machine that includes src/**/bin, src/**/obj and build_out/, which is ~800 MB and made local
 # `docker build` runs fail on context transfer. CI never noticed because a fresh checkout has
-# none of it. Local builds are how this Docker-only product gets verified before release, so
-# they have to work.
+# none of it. Local builds are how the Docker channel gets verified before release, so they
+# have to work.
 #
 # Everything not listed here is still copied: the Dockerfile does `COPY . .` and then publishes
 # src/GroupDocs.Parser.Mcp/GroupDocs.Parser.Mcp.csproj, so src/, build/ and any root-level

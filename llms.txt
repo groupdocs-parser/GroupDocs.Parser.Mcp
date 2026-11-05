@@ -4,9 +4,11 @@ MCP server for GroupDocs.Parser — extract text, images, metadata, tables, and 
 
 ## Install
 
-Docker-first product - the packed tool exceeds NuGet.org's 250 MB limit, so there is no dnx / NuGet path. Multi-arch image (amd64 + arm64) on GHCR only; pin by replacing :latest with a version tag.
-
-- As a Docker container: `docker run --rm -i -v $(pwd)/documents:/data ghcr.io/groupdocs-parser/parser-net-mcp:latest`
+- With dnx (.NET 10 SDK, no install step): `dnx GroupDocs.Parser.Mcp@26.11.0 --yes`
+- As a global dotnet tool: `dotnet tool install -g GroupDocs.Parser.Mcp` then run `groupdocs-parser-mcp`
+- As a Docker container: `docker run --rm -i -v $(pwd)/documents:/data ghcr.io/groupdocs-parser/parser-net-mcp:latest` (multi-arch amd64 + arm64; pin by replacing :latest with a version tag)
+- First native launch downloads ~230 MB once: the tool ships as one NuGet package per platform (win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64) and dnx picks the right one. Since 26.11.0; versions 26.10.2 and earlier are Docker images only.
+- Native prerequisite for native (dnx / global tool) runs on Linux: `sudo apt-get install -y libgdiplus libfontconfig1`. Not needed on Windows or in Docker (bundled in the image).
 
 ## MCP tools
 
@@ -26,19 +28,20 @@ PDF, DOCX, XLSX, PPTX, ODT, RTF, HTML, EPUB, MSG, EML, JPG, PNG, TIFF, BMP, GIF,
 
 - GROUPDOCS_MCP_STORAGE_PATH — base folder for input + output (defaults to current working directory)
 - GROUPDOCS_MCP_OUTPUT_PATH — optional, routes output files (used by extract_images) to a separate folder
-- GROUPDOCS_LICENSE_PATH — path to a GroupDocs license file inside the container (GroupDocs.Parser.lic or GroupDocs.Total.lic); omit for evaluation mode; ignored when metered keys are set
+- GROUPDOCS_LICENSE_PATH — path to a GroupDocs license file (GroupDocs.Parser.lic or GroupDocs.Total.lic); omit for evaluation mode; ignored when metered keys are set
 - GROUPDOCS_METERED_PUBLIC_KEY — metered (pay-per-use) public key; needs the private key too and takes precedence over GROUPDOCS_LICENSE_PATH
 - GROUPDOCS_METERED_PRIVATE_KEY — metered private key; secret, pass from the environment rather than a committed config
 
 ## Licensing
 
-The MCP server is MIT; the underlying GroupDocs.Parser engine requires a license for production use. Evaluation mode (no license) truncates extraction silently: only the first 1,600 characters and 20 lines of text per file, only the first 5 pages/sheets/slides, 20 spreadsheet rows, 5 metadata properties per file, 100 files per session, plus evaluation marks — see https://docs.groupdocs.com/parser/net/evaluation-limitations-and-licensing/. Two ways to license: a license file (mount it into the container and set GROUPDOCS_LICENSE_PATH) or metered pay-per-use (set GROUPDOCS_METERED_PUBLIC_KEY and GROUPDOCS_METERED_PRIVATE_KEY; metered wins over a license file and needs outbound connectivity because usage is reported to GroupDocs servers). Call get_license_status to see the active mode and metered consumption. Free 30-day temporary license: https://purchase.groupdocs.com/temporary-license/ - purchase: https://purchase.groupdocs.com/pricing/parser/net
+The MCP server is MIT; the underlying GroupDocs.Parser engine requires a license for production use. Evaluation mode (no license) truncates extraction silently: only the first 1,600 characters and 20 lines of text per file, only the first 5 pages/sheets/slides, 20 spreadsheet rows, 5 metadata properties per file, 100 files per session, plus evaluation marks — see https://docs.groupdocs.com/parser/net/evaluation-limitations-and-licensing/. Two ways to license: a license file (set GROUPDOCS_LICENSE_PATH; under Docker, mount it into the container) or metered pay-per-use (set GROUPDOCS_METERED_PUBLIC_KEY and GROUPDOCS_METERED_PRIVATE_KEY; metered wins over a license file and needs outbound connectivity because usage is reported to GroupDocs servers). Call get_license_status to see the active mode and metered consumption. Free 30-day temporary license: https://purchase.groupdocs.com/temporary-license/ - purchase: https://purchase.groupdocs.com/pricing/parser/net
 
 ## Key links
 
+- NuGet: https://www.nuget.org/packages/GroupDocs.Parser.Mcp
 - GHCR package: https://github.com/orgs/groupdocs-parser/packages/container/package/parser-net-mcp
 - Repository: https://github.com/groupdocs-parser/GroupDocs.Parser.Mcp
-- Docker: ghcr.io/groupdocs-parser/parser-net-mcp and docker.io/groupdocs/parser-net-mcp
+- Docker: ghcr.io/groupdocs-parser/parser-net-mcp
 - License: MIT
 
 ## Example prompts for AI agents

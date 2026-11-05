@@ -6,7 +6,7 @@ Brief orientation for AI coding agents (Claude Code, Copilot, Cursor, Aider, Amp
 
 A standalone **MCP server** for [GroupDocs.Parser for .NET](https://products.groupdocs.com/parser) — exposes document-parsing operations (text / images / metadata / tables / barcodes / info) as AI-callable tools via the Model Context Protocol.
 
-Published to NuGet as `GroupDocs.Parser.Mcp` with the `McpServer` package type, and to `ghcr.io/groupdocs-parser/parser-net-mcp` + `docker.io/groupdocs/parser-net-mcp` as a container image.
+Published to NuGet as `GroupDocs.Parser.Mcp` with the `McpServer` package type (since 26.11.0, as a RID-specific .NET tool: a small pointer package `GroupDocs.Parser.Mcp` plus one `GroupDocs.Parser.Mcp.<rid>` package per platform — win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64 — each ~220-230 MiB; `dnx` installs the one matching the machine), and to `ghcr.io/groupdocs-parser/parser-net-mcp` as a container image (a Docker Hub mirror is pushed only if the org has the Docker Hub secrets; it has none today).
 
 ## MCP tools exposed
 
@@ -37,7 +37,7 @@ src/                                           ← all projects + sln + Director
       GetDocumentInfoTool.cs                   ← [McpServerTool] — GetDocumentInfo
     .mcp/
       server.json                              ← NuGet.org reads this to generate mcp.json snippet
-    GroupDocs.Parser.Mcp.csproj                ← PackageType=McpServer + ToolCommandName
+    GroupDocs.Parser.Mcp.csproj                ← PackageType=McpServer + ToolCommandName + RuntimeIdentifiers
   GroupDocs.Parser.Mcp.Tests/
   GroupDocs.Parser.Mcp.sln
   Directory.Build.props
@@ -105,5 +105,7 @@ See [RELEASE.md](RELEASE.md) for the per-release checklist.
 
 - Do not hardcode the version in `.csproj` — it flows from `$(GroupDocsParserMcp)` in `dependencies.props`.
 - Do not remove the `<PackageType>McpServer</PackageType>` or `<ToolCommandName>groupdocs-parser-mcp</ToolCommandName>` from the csproj.
+- Do not remove `<RuntimeIdentifiers>` from the csproj or fold the tool back into one package. The engine DLL alone is 183.5 MB (ONNX table/barcode models), so a single package carrying every platform's natives (~380 MB) cannot fit NuGet.org's 250 MB hard limit; one RID per package does.
+- Do not drop `ExcludeAssets="all"` from the `GroupDocs.Parser.Assets` reference — it keeps the OCR language models (129 MB) out of the package. This server has no OCR step, and each RID package is only ~10 MB under the limit.
 - Do not remove the `StripNativeRuntimePdbs` MSBuild target — defense against NuGet.org's 250 MB hard limit.
 - Do not change the `.mcp/server.json` schema URL without cross-checking with the NuGet MCP docs.

@@ -15,11 +15,21 @@
     <PackAsTool>true</PackAsTool>
     <PackageType>McpServer</PackageType>
     <ToolCommandName>groupdocs-parser-mcp</ToolCommandName>
+    <!-- RID-specific tool packages (.NET 10): `dotnet pack` writes a small pointer package
+         GroupDocs.Parser.Mcp plus one GroupDocs.Parser.Mcp.<rid> package per RID below, and
+         dnx installs the one matching the machine. The engine DLL alone is 183.5 MB, so a
+         single package carrying every platform's natives (~380 MB) cannot fit NuGet.org's
+         250 MB limit, while one RID per package does (~221-229 MiB each). Framework-dependent,
+         like every other product in the family. -->
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <SelfContained>false</SelfContained>
   </PropertyGroup>
 
   <Target Name="StripNativeRuntimePdbs" AfterTargets="Publish">
     <ItemGroup>
-      <_NativeRuntimePdbs Include="$(PublishDir)runtimes/**/*.pdb" />
+      <!-- RID-specific publishes flatten natives into the publish root (libSkiaSharp.pdb
+           alone is 23.7 MB), so look there too - but keep this server's own PDB. -->
+      <_NativeRuntimePdbs Include="$(PublishDir)runtimes/**/*.pdb;$(PublishDir)*.pdb" Exclude="$(PublishDir)$(AssemblyName).pdb" />
     </ItemGroup>
     <Delete Files="@(_NativeRuntimePdbs)" />
     <Message
@@ -86,13 +96,18 @@
 
   <ItemGroup>
     <PackageReference Include="GroupDocs.Parser" Version="$(GroupDocsParser)" />
+    <!-- OCR language models (129 MB, split out of the engine in 26.10.0). This server has no
+         OCR step, so none of it ships: with it, no RID package fits NuGet.org's 250 MB limit.
+         Verified: the full integration suite (text, images, metadata, tables, barcodes) passes
+         without it. Remove this line only together with adding an OCR tool. -->
+    <PackageReference Include="GroupDocs.Parser.Assets" Version="$(GroupDocsParser)" ExcludeAssets="all" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="$(MicrosoftExtensionsHosting)" />
     <PackageReference Include="ModelContextProtocol" Version="$(ModelContextProtocol)" />
   </ItemGroup>
 
   <!-- NOTE (26.6.1 TFM split): the manual SkiaSharp.NativeAssets.Linux.NoDependencies ref
-       was removed. The GroupDocs.Parser.NetStandard21 runtime sub-package (resolved under
-       net10.0) declares SkiaSharp + SkiaSharp.NativeAssets.Linux.NoDependencies (3.119.1)
+       was removed. The GroupDocs.Parser runtime sub-package (Net100 under net10.0 since 26.8.0)
+       declares SkiaSharp + SkiaSharp.NativeAssets.Linux.NoDependencies (4.152.1 in 26.10.0)
        transitively, so libSkiaSharp.so ships without our help. It also pulls Aspose.Drawing
        and Microsoft.ML.OnnxRuntime — the StripMobileAndExoticRuntimes target above trims the
        mobile/exotic native assets those bring so the nupkg stays under NuGet's 250 MB limit. -->

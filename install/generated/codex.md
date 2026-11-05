@@ -1,15 +1,15 @@
 # Codex CLI (OpenAI)
 
 ```bash
-codex mcp add groupdocs-parser -- docker run --rm -i -v /path/to/documents:/data ghcr.io/groupdocs-parser/parser-net-mcp:latest
+codex mcp add groupdocs-parser -- dnx GroupDocs.Parser.Mcp --yes
 ```
 
 Or add to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.groupdocs-parser]
-command = "docker"
-args = ["run", "--rm", "-i", "-v", "/path/to/documents:/data", "ghcr.io/groupdocs-parser/parser-net-mcp:latest"]
+command = "dnx"
+args = ["GroupDocs.Parser.Mcp", "--yes"]
 ```
 
-Pin a version by replacing `:latest` with `:26.10.2` in the image tag.
+Pin a version by replacing `GroupDocs.Parser.Mcp` with `GroupDocs.Parser.Mcp@26.11.0`.

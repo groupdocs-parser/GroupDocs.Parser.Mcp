@@ -22,7 +22,10 @@ function Exec {
 
 if (-Not (Test-Path .\artifacts)) { throw ("Folder '.\artifacts' does not exist.") }
 
-$packages = @(Get-ChildItem .\artifacts -Filter *.nupkg)
+# RID-specific tool: push every GroupDocs.Parser.Mcp.<rid> package before the pointer package
+# GroupDocs.Parser.Mcp, so dnx never resolves a pointer whose platform package is not there yet.
+$packages = @(Get-ChildItem .\artifacts -Filter *.nupkg |
+    Sort-Object @{ Expression = { $_.Name -match '^GroupDocs\.Parser\.Mcp\.\d' } }, Name)
 if ($packages.Count -eq 0) {
     throw "No .nupkg files found in .\artifacts - refusing to publish nothing. Check the signing step output."
 }

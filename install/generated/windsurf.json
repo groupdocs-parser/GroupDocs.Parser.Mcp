@@ -1,8 +1,14 @@
 {
   "mcpServers": {
     "groupdocs-parser": {
-      "command": "docker",
-      "args": ["run", "--rm", "-i", "-v", "/path/to/documents:/data", "-e", "GROUPDOCS_MCP_STORAGE_PATH=/data", "-e", "GROUPDOCS_MCP_OUTPUT_PATH=/data", "-e", "GROUPDOCS_LICENSE_PATH=", "ghcr.io/groupdocs-parser/parser-net-mcp:latest"]
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["GroupDocs.Parser.Mcp", "--yes"],
+      "env": {
+        "GROUPDOCS_MCP_STORAGE_PATH": "/path/to/documents",
+        "GROUPDOCS_MCP_OUTPUT_PATH": "/path/to/documents",
+        "GROUPDOCS_LICENSE_PATH": ""
+      }
     }
   }
 }

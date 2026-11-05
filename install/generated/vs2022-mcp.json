@@ -5,12 +5,24 @@
       "id": "storage_path",
       "description": "Base folder for input and output files.",
       "password": false
+    },
+    {
+      "type": "promptString",
+      "id": "license_path",
+      "description": "Path to GroupDocs license file (optional - evaluation mode if empty).",
+      "password": false
     }
   ],
   "servers": {
     "groupdocs-parser": {
-      "command": "docker",
-      "args": ["run", "--rm", "-i", "-v", "${input:storage_path}:/data", "-e", "GROUPDOCS_MCP_STORAGE_PATH=/data", "-e", "GROUPDOCS_MCP_OUTPUT_PATH=/data", "-e", "GROUPDOCS_LICENSE_PATH=", "ghcr.io/groupdocs-parser/parser-net-mcp:latest"]
+      "type": "stdio",
+      "command": "dnx",
+      "args": ["GroupDocs.Parser.Mcp", "--yes"],
+      "env": {
+        "GROUPDOCS_MCP_STORAGE_PATH": "${input:storage_path}",
+        "GROUPDOCS_MCP_OUTPUT_PATH": "${input:storage_path}",
+        "GROUPDOCS_LICENSE_PATH": "${input:license_path}"
+      }
     }
   }
 }
