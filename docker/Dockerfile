@@ -31,7 +31,8 @@ LABEL io.modelcontextprotocol.server.name="io.github.groupdocs-parser/groupdocs-
       org.opencontainers.image.description="MCP server exposing GroupDocs.Parser for .NET as AI-callable tools (ExtractText, ExtractImages, ExtractMetadata, ExtractTables, ExtractBarcodes, GetDocumentInfo) for Claude, Cursor, GitHub Copilot, and other MCP agents." \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.source="https://github.com/groupdocs-parser/GroupDocs.Parser.Mcp" \
-      org.opencontainers.image.url="https://github.com/groupdocs-parser/GroupDocs.Parser.Mcp/pkgs/container/parser-net-mcp" \
+      org.opencontainers.image.url="https://products.groupdocs.com/parser/mcp/" \
+      org.opencontainers.image.documentation="https://docs.groupdocs.com/parser/mcp/" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.vendor="Aspose Pty Ltd"
 

@@ -4,7 +4,7 @@ MCP server for GroupDocs.Parser — extract text, images, metadata, tables, and 
 
 ## Install
 
-- With dnx (.NET 10 SDK, no install step): `dnx GroupDocs.Parser.Mcp@26.11.0 --yes`
+- With dnx (.NET 10 SDK, no install step): `dnx GroupDocs.Parser.Mcp@26.12.1 --yes`
 - As a global dotnet tool: `dotnet tool install -g GroupDocs.Parser.Mcp` then run `groupdocs-parser-mcp`
 - As a Docker container: `docker run --rm -i -v $(pwd)/documents:/data ghcr.io/groupdocs-parser/parser-net-mcp:latest` (multi-arch amd64 + arm64; pin by replacing :latest with a version tag)
 - First native launch downloads ~230 MB once: the tool ships as one NuGet package per platform (win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, osx-arm64) and dnx picks the right one. Since 26.11.0; versions 26.10.2 and earlier are Docker images only.
@@ -38,6 +38,8 @@ The MCP server is MIT; the underlying GroupDocs.Parser engine requires a license
 
 ## Key links
 
+- Product page: https://products.groupdocs.com/parser/mcp/
+- Documentation: https://docs.groupdocs.com/parser/mcp/ (Markdown: https://docs.groupdocs.com/parser/mcp.md)
 - NuGet: https://www.nuget.org/packages/GroupDocs.Parser.Mcp
 - GHCR package: https://github.com/orgs/groupdocs-parser/packages/container/package/parser-net-mcp
 - Repository: https://github.com/groupdocs-parser/GroupDocs.Parser.Mcp

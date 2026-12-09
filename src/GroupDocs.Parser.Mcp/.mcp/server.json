@@ -1,14 +1,25 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "description": "MCP server for GroupDocs.Parser — extract text, images, metadata, tables, barcodes via AI.",
+  "title": "GroupDocs.Parser MCP Server",
+  "websiteUrl": "https://products.groupdocs.com/parser/mcp/",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/groupdocs-parser/GroupDocs.Parser.Mcp/master/assets/icon.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "128x128"
+      ]
+    }
+  ],
   "name": "io.github.groupdocs-parser/groupdocs-parser-mcp",
-  "version": "26.11.0",
+  "version": "26.12.1",
   "packages": [
     {
       "registryType": "nuget",
       "registryBaseUrl": "https://api.nuget.org/v3/index.json",
       "identifier": "GroupDocs.Parser.Mcp",
-      "version": "26.11.0",
+      "version": "26.12.1",
       "transport": {
         "type": "stdio"
       },

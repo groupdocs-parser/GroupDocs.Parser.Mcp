@@ -3,4 +3,4 @@
 Settings -> Tools -> AI Assistant -> Model Context Protocol (MCP) -> Add. Choose
 **As JSON** and paste the server object from `claude-desktop.json` in this folder.
 
-Pin a version by replacing `GroupDocs.Parser.Mcp` with `GroupDocs.Parser.Mcp@26.11.0`.
+Pin a version by replacing `GroupDocs.Parser.Mcp` with `GroupDocs.Parser.Mcp@26.12.1`.

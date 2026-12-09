@@ -7,6 +7,8 @@
   "registryName": "io.github.groupdocs-parser/groupdocs-parser-mcp",
   "ghcrImage": "ghcr.io/groupdocs-parser/parser-net-mcp",
   "testsRepo": "groupdocs-parser/GroupDocs.Parser.Mcp.Tests",
+  "sourceUrl": "https://github.com/groupdocs-parser/GroupDocs.Parser.Mcp",
+  "defaultBranch": "master",
   "command": "dnx",
   "args": ["GroupDocs.Parser.Mcp", "--yes"],
   "env": {

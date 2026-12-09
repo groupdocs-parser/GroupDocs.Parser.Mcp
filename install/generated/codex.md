@@ -12,4 +12,4 @@ command = "dnx"
 args = ["GroupDocs.Parser.Mcp", "--yes"]
 ```
 
-Pin a version by replacing `GroupDocs.Parser.Mcp` with `GroupDocs.Parser.Mcp@26.11.0`.
+Pin a version by replacing `GroupDocs.Parser.Mcp` with `GroupDocs.Parser.Mcp@26.12.1`.

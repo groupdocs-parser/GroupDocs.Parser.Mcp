@@ -4,7 +4,7 @@ Running list of ideas, planned work, and known limitations for the
 GroupDocs.Parser MCP server. Grouped by topic. Terse on purpose — each line is
 a ticket, not an essay. `[ ]` = open, `[x]` = shipped (kept for context).
 
-**Current surface (26.11.0):** `extract_text`, `extract_images`, `extract_tables`,
+**Current surface (26.12.1):** `extract_text`, `extract_images`, `extract_tables`,
 `extract_metadata`, `extract_barcodes`, `get_document_info`.
 
 **Channels: NuGet (RID-specific tool) + GHCR image.** Since 26.11.0 (engine 26.10.0) `dotnet pack` writes a
