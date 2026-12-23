@@ -44,7 +44,7 @@ Pulls the latest stable release on every invocation. To pin to a specific
 version (recommended for shared configs and CI), append `@<version>`:
 
 ```bash
-dnx GroupDocs.Parser.Mcp@26.12.1 --yes
+dnx GroupDocs.Parser.Mcp@26.12.2 --yes
 ```
 
 **Or install as a global dotnet tool:**
@@ -69,7 +69,7 @@ docker run --rm -i \
 ```
 
 Images are multi-arch (`linux/amd64` + `linux/arm64`), tagged `latest` plus an
-immutable version tag per release (e.g. `:26.12.1`). To pin, replace `:latest`
+immutable version tag per release (e.g. `:26.12.2`). To pin, replace `:latest`
 with the version tag - recommended for shared configs and CI. Versions 26.10.2 and
 earlier were published only as Docker images.
 
@@ -215,7 +215,7 @@ docker run --rm -i \
 ```
 
 > To pin to a specific version, replace `"GroupDocs.Parser.Mcp"` with
-> `"GroupDocs.Parser.Mcp@26.12.1"` in `args`. Pinning is recommended for
+> `"GroupDocs.Parser.Mcp@26.12.2"` in `args`. Pinning is recommended for
 > shared / committed configs to avoid surprise upgrades.
 
 **With Docker instead:**
@@ -266,7 +266,7 @@ Alternatively, use the **Install in VS Code** button above, or add manually to `
 ```
 
 > Same pinning rule as above — swap `"GroupDocs.Parser.Mcp"` for
-> `"GroupDocs.Parser.Mcp@26.12.1"` to lock to a specific release. For Docker, use
+> `"GroupDocs.Parser.Mcp@26.12.2"` to lock to a specific release. For Docker, use
 > `"command": "docker"` with the `args` from the Claude Desktop example.
 
 ## Usage with Docker Compose

@@ -4,10 +4,10 @@ Running list of ideas, planned work, and known limitations for the
 GroupDocs.Parser MCP server. Grouped by topic. Terse on purpose — each line is
 a ticket, not an essay. `[ ]` = open, `[x]` = shipped (kept for context).
 
-**Current surface (26.12.1):** `extract_text`, `extract_images`, `extract_tables`,
+**Current surface (26.12.2):** `extract_text`, `extract_images`, `extract_tables`,
 `extract_metadata`, `extract_barcodes`, `get_document_info`.
 
-**Channels: NuGet (RID-specific tool) + GHCR image.** Since 26.11.0 (engine 26.10.0) `dotnet pack` writes a
+**Channels: NuGet (RID-specific tool) + GHCR image.** Since 26.11.0 (engine 26.12.0) `dotnet pack` writes a
 pointer package plus one ~230 MiB package per platform; the Registry entry is `nuget` again. 26.7.1–26.10.2
 were Docker/GHCR only (OCI) — the single package was ≈320 MiB, over NuGet.org's 250 MB limit.
 
@@ -59,7 +59,7 @@ None specific to the wrapper.
 - **NuGet headroom is ~10 MB.** Each platform package carries the 183.5 MB engine DLL; the largest
   (`win-x64`) is 229.1 MiB against the 250 MB limit. An engine update that grows the DLL or its natives
   can push a package over — `Publish Prod` fails before signing when it does.
-- **No OCR.** Engine 26.10.0 ships OCR language models as `GroupDocs.Parser.Assets` (129 MB); the server
+- **No OCR.** Engine 26.12.0 ships OCR language models as `GroupDocs.Parser.Assets`; the server
   excludes it (no package would fit NuGet with it). Text from scanned pages without a text layer stays empty.
 - Password-protected documents are handled correctly, with a clear error when the password is
   missing.
